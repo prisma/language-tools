@@ -6,7 +6,8 @@ function expectScope(tokens: Token[], text: string, scope: string): void {
 }
 
 function allComment(tokens: Token[], text: string): boolean {
-  return tokens.filter((token) => token.text.includes(text)).every((token) => token.scopes.includes('comment.prisma'))
+  const matching = tokens.filter((token) => token.text.includes(text))
+  return matching.length > 0 && matching.every((token) => token.scopes.includes('comment.prisma'))
 }
 
 describe('capabilities block', () => {
@@ -42,6 +43,38 @@ capabilities {
     expectScope(lines[0], 'Reporting', 'entity.name.type.mixin.prisma')
     expectScope(lines[1], 'db.lateral', 'variable.other.enummember.prisma')
     expectScope(lines[4], 'Reporting', 'entity.name.type.mixin.prisma')
+  })
+
+  test('a capabilities mixin inside a namespace keeps the namespace open', async () => {
+    const lines = await tokenizeSchema(`namespace auth {
+  capabilities mixin Roles {
+    db.returning
+  }
+  model User {
+    id Int @id
+  }
+}`)
+    expectScope(lines[1], 'mixin', 'storage.modifier.mixin.prisma')
+    expectScope(lines[1], 'Roles', 'entity.name.type.mixin.prisma')
+    expectScope(lines[2], 'db.returning', 'variable.other.enummember.prisma')
+    expectScope(lines[4], 'model', 'storage.type.model.prisma')
+    expectScope(lines[7], '}', 'punctuation.definition.tag.prisma')
+  })
+
+  test('keys after the opening brace, after a block comment, and with spaces around dots', async () => {
+    const lines = await tokenizeSchema(`capabilities { db.returning
+  /* reporting */ db.lateral
+  conn . interactiveTransactions
+}`)
+    expectScope(lines[0], 'db.returning', 'variable.other.enummember.prisma')
+    expectScope(lines[1], 'db.lateral', 'variable.other.enummember.prisma')
+    expectScope(lines[2], 'conn . interactiveTransactions', 'variable.other.enummember.prisma')
+  })
+
+  test('a keyword run into mixin is not a capabilities mixin', async () => {
+    const lines = await tokenizeSchema(`capabilitiesmixin Foo {
+}`)
+    expect(lines[0].some((token) => token.scopes.includes('storage.type.capabilities.prisma'))).toBe(false)
   })
 
   test('the block ends at its brace, so the next model is highlighted', async () => {

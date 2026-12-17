@@ -70,6 +70,9 @@
           "include": "#enum_block_definition"
         },
         {
+          "include": "#capabilities_block_definition"
+        },
+        {
           "include": "#generic_mixin_block_definition"
         },
         {
@@ -319,7 +322,7 @@
       ]
     },
     "capabilities_block_definition": {
-      "begin": "^\\s*(capabilities)\\s*(?:(mixin)\\s+([A-Za-z_]\\w*)\\s*)?({)",
+      "begin": "^\\s*(capabilities)(?:\\s+(mixin)\\s+([A-Za-z_]\\w*))?\\s*({)",
       "name": "source.prisma.embedded.source",
       "beginCaptures": {
         "1": { "name": "storage.type.capabilities.prisma" },
@@ -340,7 +343,7 @@
       }
     },
     "capability_key": {
-      "match": "^\\s*([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)",
+      "match": "(?:^|(?<=\\{)|(?<=\\*/))[ \\t]*([A-Za-z_]\\w*(?:[ \\t]*\\.[ \\t]*[A-Za-z_]\\w*)*)",
       "captures": {
         "1": { "name": "variable.other.enummember.prisma" }
       }
