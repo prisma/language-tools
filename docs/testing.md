@@ -66,6 +66,10 @@ TextMate grammar. Mixin coverage includes declarations (`model mixin`, `type mix
 `enum mixin`, and generic block mixins), namespace declarations, and inclusions
 such as `+Timestamps` and `+auth.Timestamps`. It also checks that fields named
 `mixin`, comments, and signed numeric attribute arguments keep their existing scopes.
+Capabilities coverage includes the `capabilities` block and `capabilities mixin`
+declarations (at the top level and inside a namespace), their `+list` inclusions
+and dotted capability keys such as `db.returning`, and checks that a field named
+`capabilities` is still a field.
 
 ## VS Code E2E Tests
 
