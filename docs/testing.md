@@ -71,6 +71,9 @@ declarations (at the top level and inside a namespace), their `+list` inclusions
 and dotted capability keys such as `db.returning`, and checks that a field named
 `capabilities` is still a field.
 
+The word pattern test reads `language-configuration.json` and checks that required,
+optional, and list fields yield the same type name without any suffix.
+
 ## VS Code E2E Tests
 
 ```bash
