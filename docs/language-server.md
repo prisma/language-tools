@@ -12,6 +12,12 @@
 | `src/lib/Schema.ts`           | `PrismaSchema` class for multi-file schemas |
 | `src/lib/prisma-schema-wasm/` | Wrappers around the WASM parsing module     |
 
+## Diagnostics configuration
+
+The legacy language server enables diagnostics by default, including when the
+editor does not support workspace configuration or returns `null` or an empty
+settings object. Set `prisma.enableDiagnostics` to `false` to disable diagnostics.
+
 ## Multi-File Schema Support
 
 Prisma supports splitting schemas across multiple `.prisma` files.
