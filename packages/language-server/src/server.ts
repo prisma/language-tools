@@ -138,10 +138,12 @@ export function startServer(options?: LSOptions): void {
 
     let result = documentSettings.get(resource)
     if (!result) {
-      result = connection.workspace.getConfiguration({
-        scopeUri: resource,
-        section: 'prisma',
-      })
+      result = connection.workspace
+        .getConfiguration({
+          scopeUri: resource,
+          section: 'prisma',
+        })
+        .then((settings: LSSettings | null) => settings ?? {})
       documentSettings.set(resource, result)
     }
     return result
