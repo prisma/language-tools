@@ -1,4 +1,5 @@
 import { ExtensionContext, window, commands, env, Uri, lm } from 'vscode'
+import { getPackageJSON } from '../../getPackageJSON'
 import { PrismaPostgresTreeDataProvider } from './PrismaPostgresTreeDataProvider'
 import { createRemoteDatabase } from './commands/createRemoteDatabase'
 import { isProject, isRemoteDatabase, PrismaPostgresRepository } from './PrismaPostgresRepository'
@@ -11,6 +12,7 @@ import { login, handleAuthCallback } from './commands/login'
 import { ConnectionStringStorage } from './ConnectionStringStorage'
 import { getRemoteDatabaseConnectionString } from './commands/getRemoteDatabaseConnectionString'
 import { launchStudio } from './commands/launchStudio'
+import { CreateTemporaryDatabaseTool } from './ai-tools/CreateTemporaryDatabaseTool'
 import { PDPAuthLoginTool } from './ai-tools/PDPAuthLoginTool'
 import { PDPCreatePPGTool } from './ai-tools/PDPCreatePPGTool'
 import { deployPrismaDevInstance } from './commands/deployPrismaDevInstance'
@@ -131,6 +133,12 @@ export default {
 
     context.subscriptions.push(lm.registerTool('prisma-platform-login', new PDPAuthLoginTool()))
     context.subscriptions.push(lm.registerTool('prisma-postgres-create-database', new PDPCreatePPGTool(ppgRepository)))
+    context.subscriptions.push(
+      lm.registerTool(
+        'prisma-postgres-create-temporary-database',
+        new CreateTemporaryDatabaseTool(getPackageJSON(context).version ?? 'unknown'),
+      ),
+    )
   },
   deactivate() {},
 }

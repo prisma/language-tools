@@ -32,6 +32,8 @@ For local completions, see `packages/language-server/src/lib/completions/`.
 ## Adding AI Tools (for VS Code Copilot)
 
 See `packages/vscode/src/plugins/ai-tools/index.ts` for examples.
+The Prisma Postgres tools are in `packages/vscode/src/plugins/prisma-postgres-manager/ai-tools/`.
+Declare each tool under `contributes.languageModelTools` in `packages/vscode/package.json`.
 Tools implement `LanguageModelTool<T>`:
 
 ```typescript
