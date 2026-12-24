@@ -19,7 +19,7 @@ export class PDPCreatePPGTool implements LanguageModelTool<PDPCreatePPGToolInput
     if (workspaces.length === 0) {
       return new LanguageModelToolResult([
         new LanguageModelTextPart(
-          'User is not authenticated to any workspaces. Ask them to login. You can use the prisma-platform-login tool for this.',
+          'User is not authenticated to any workspaces. Ask them to login. You can use the prisma-platform-login tool for this. If they have no Prisma account or do not want to log in, use the prisma-postgres-create-temporary-database tool instead.',
         ),
       ])
     }

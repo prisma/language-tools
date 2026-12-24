@@ -475,7 +475,7 @@
         ],
         "toolReferenceName": "prisma-postgres-create-database",
         "displayName": "Prisma Postgres Create Database",
-        "modelDescription": "Create a new online Prisma Postgres database.\nSpecify a name that makes sense to the user - maybe the name of the project they are working on.\nSpecify a region that makes sense for the user. Pick between these options: us-east-1, eu-west-3, ap-northeast-1, ap-southeast-1 or call the tool without a region to get an up-to-date list of available regions. If you are unsure, pick us-east-1.\n\nIf the response indicates that you have reached the workspace plan limit, you should instruct the user to do one of these things:\nIf they want to connect to an existing database, they should go to console.prisma.io and copy the connection string\nIf they want to upgrade their plan, they should go to console.prisma.io and upgrade their plan in order to be able to create more databases\nIf they want to delete a database they no longer need, they should go to console.prisma.io and delete the database project.\nIf the user is not logged in, you should suggest them to login via the `prisma-platform-login` tool.",
+        "modelDescription": "Create a new online Prisma Postgres database.\nSpecify a name that makes sense to the user - maybe the name of the project they are working on.\nSpecify a region that makes sense for the user. Pick between these options: us-east-1, eu-west-3, ap-northeast-1, ap-southeast-1 or call the tool without a region to get an up-to-date list of available regions. If you are unsure, pick us-east-1.\n\nIf the response indicates that you have reached the workspace plan limit, you should instruct the user to do one of these things:\nIf they want to connect to an existing database, they should go to console.prisma.io and copy the connection string\nIf they want to upgrade their plan, they should go to console.prisma.io and upgrade their plan in order to be able to create more databases\nIf they want to delete a database they no longer need, they should go to console.prisma.io and delete the database project.\nIf the user is not logged in, you should suggest them to login via the `prisma-platform-login` tool. If they have no Prisma account or do not want to log in, use the `prisma-postgres-create-temporary-database` tool instead.",
         "userDescription": "Create a new online Prisma Postgres database.",
         "canBeReferencedInPrompt": true,
         "icon": "./prisma_icon.svg",
@@ -497,6 +497,37 @@
           },
           "required": [
             "name"
+          ]
+        }
+      },
+      {
+        "name": "prisma-postgres-create-temporary-database",
+        "tags": [
+          "prisma",
+          "database",
+          "ppg",
+          "postgres"
+        ],
+        "toolReferenceName": "prisma-postgres-create-temporary-database",
+        "displayName": "Prisma Postgres Create Temporary Database",
+        "modelDescription": "Create a temporary Prisma Postgres database without a Prisma account or login.\nUse this tool when the project needs a new database and the user has no Prisma account or does not want to log in. If the user is logged in, use `prisma-postgres-create-database` instead. Do not use it when the project already has a database.\nIt writes the connection string to DATABASE_URL in the project's .env file.\nThe database is deleted after 72 hours unless the user claims it for free with a Prisma account. Always show the user the claim URL and the deletion time that the tool returns.\nCall it once per project: every call creates another database.",
+        "userDescription": "Create a temporary Prisma Postgres database without an account. It is deleted after 72 hours unless you claim it for free.",
+        "canBeReferencedInPrompt": true,
+        "icon": "./prisma_icon.svg",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectCwd": {
+              "type": "string",
+              "description": "The current working directory of the user's project. This should be the top level directory of the project but in a monorepo setup could also be a specific package or app directory."
+            },
+            "replaceDatabaseUrl": {
+              "type": "boolean",
+              "description": "Set to true only if the DATABASE_URL already in .env is a placeholder or the user agreed to replace it."
+            }
+          },
+          "required": [
+            "projectCwd"
           ]
         }
       }
