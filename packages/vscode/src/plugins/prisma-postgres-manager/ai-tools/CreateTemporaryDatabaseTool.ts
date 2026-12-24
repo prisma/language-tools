@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import execa from 'execa'
 import type {
@@ -19,6 +19,7 @@ const ENV_FILE = '.env'
 const CreateDbOutputSchema = z.object({
   success: z.boolean(),
   connectionString: z.string().nullish(),
+  pooledConnectionString: z.string().nullish(),
   claimUrl: z.string().nullish(),
   deletionDate: z.string().nullish(),
   message: z.string().nullish(),
@@ -41,6 +42,36 @@ function hasDatabaseUrl(projectCwd: string) {
   )
 }
 
+/**
+ * Adds the new database to the end of the env file, so nothing in the file is rewritten: the last value of a key wins.
+ * Returns why it could not, if so.
+ */
+function addToEnvFile(projectCwd: string, database: z.infer<typeof CreateDbOutputSchema>) {
+  const envPath = path.join(projectCwd, ENV_FILE)
+  try {
+    // The user may have saved a connection string while create-db was running.
+    if (hasDatabaseUrl(projectCwd)) return `${ENV_FILE} has a DATABASE_URL now, which was kept`
+
+    const current = existsSync(envPath) ? readFileSync(envPath, 'utf8') : ''
+    const eol = current.includes('\r\n') ? '\r\n' : '\n'
+    const values = {
+      DATABASE_URL: database.connectionString,
+      DATABASE_URL_POOLED: database.pooledConnectionString,
+      CLAIM_URL: database.claimUrl,
+      DATABASE_EXPIRES_AT: database.deletionDate,
+    }
+    const lines = [
+      '# Temporary Prisma Postgres database: deleted at DATABASE_EXPIRES_AT unless it is claimed for free at CLAIM_URL',
+      ...Object.entries(values).flatMap(([key, value]) => (value ? [`${key}="${value}"`] : [])),
+    ]
+    const separator = current === '' || current.endsWith('\n') ? '' : eol
+    appendFileSync(envPath, separator + lines.map((line) => line + eol).join(''))
+    return undefined
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
 const textResult = (text: string) => new LanguageModelToolResult([new LanguageModelTextPart(text)])
 
 export class CreateTemporaryDatabaseTool implements LanguageModelTool<CreateTemporaryDatabaseToolInput> {
@@ -52,7 +83,7 @@ export class CreateTemporaryDatabaseTool implements LanguageModelTool<CreateTemp
   ) {
     const { projectCwd, replaceDatabaseUrl } = options.input
 
-    // create-db replaces an existing DATABASE_URL in place, which would lose the user's own connection string.
+    // Replacing DATABASE_URL would lose the user's own connection string.
     if (!replaceDatabaseUrl && hasDatabaseUrl(projectCwd)) {
       return textResult(
         `No database was created: ${ENV_FILE} already sets DATABASE_URL. If that is the user's database, keep using it. If it is only a placeholder, or the user agrees to replace it, call this tool again with replaceDatabaseUrl set to true.`,
@@ -65,8 +96,8 @@ export class CreateTemporaryDatabaseTool implements LanguageModelTool<CreateTemp
         '-y',
         'create-db@latest',
         '--json',
-        '--env',
-        ENV_FILE,
+        // create-db replaces an existing DATABASE_URL in place, so it writes the file only when that was asked for.
+        ...(replaceDatabaseUrl ? ['--env', ENV_FILE] : []),
         '--user-agent',
         `vscode-copilot/${this.extensionVersion}`,
       ],
@@ -89,9 +120,15 @@ export class CreateTemporaryDatabaseTool implements LanguageModelTool<CreateTemp
         `The database was created, but without a connection string, so DATABASE_URL in ${ENV_FILE} is not set for it. The user gets the connection string by claiming the database. ${keepIt}`,
       )
     }
-    if (exitCode !== 0) {
+    let notWritten: string | undefined
+    if (!replaceDatabaseUrl) {
+      notWritten = addToEnvFile(projectCwd, output)
+    } else if (exitCode !== 0) {
+      notWritten = stderr || 'create-db could not write it'
+    }
+    if (notWritten) {
       return textResult(
-        `The database was created, but ${ENV_FILE} could not be written (${stderr}). Do not call this tool again, it would create another database. Set DATABASE_URL to ${output.connectionString} yourself. ${keepIt}`,
+        `The database was created, but it is not in ${ENV_FILE} (${notWritten}). Do not call this tool again, it would create another database. To use the new database, set DATABASE_URL to ${output.connectionString} . ${keepIt}`,
       )
     }
     return textResult(
