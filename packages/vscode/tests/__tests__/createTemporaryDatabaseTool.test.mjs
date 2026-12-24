@@ -32,7 +32,7 @@ const CREATED = {
 }
 
 let projectCwd
-let onCancel
+let cancelListener
 
 function createDbReturns(result) {
   const childProcess = Promise.resolve({ exitCode: 0, stdout: '', stderr: '', ...result })
@@ -44,8 +44,12 @@ function createDbReturns(result) {
 async function invoke(input = {}) {
   const cancelToken = {
     onCancellationRequested: (listener) => {
-      onCancel = listener
-      return { dispose: () => {} }
+      cancelListener = listener
+      return {
+        dispose: () => {
+          cancelListener = undefined
+        },
+      }
     },
   }
   const result = await new CreateTemporaryDatabaseTool('31.12.2').invoke(
@@ -57,6 +61,7 @@ async function invoke(input = {}) {
 
 beforeEach(async () => {
   execa.mockReset()
+  cancelListener = undefined
   projectCwd = await mkdtemp(path.join(os.tmpdir(), 'prisma-temporary-database-'))
 })
 
@@ -137,12 +142,19 @@ describe('CreateTemporaryDatabaseTool', () => {
     expect(await invoke()).toContain(CLAIM_URL)
   })
 
-  it('stops create-db when the user cancels', async () => {
-    const childProcess = createDbReturns({ stdout: JSON.stringify(CREATED) })
+  it('stops create-db when the user cancels while it runs', async () => {
+    let finish
+    const childProcess = new Promise((resolve) => {
+      finish = resolve
+    })
+    childProcess.cancel = vi.fn(() => finish({ exitCode: undefined, stdout: '', stderr: '' }))
+    execa.mockReturnValue(childProcess)
 
-    await invoke()
-    onCancel()
+    const invocation = invoke()
+    cancelListener()
 
     expect(childProcess.cancel).toHaveBeenCalled()
+    expect(await invocation).toContain('was not created')
+    expect(cancelListener).toBeUndefined()
   })
 })
